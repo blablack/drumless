@@ -143,7 +143,7 @@ Drop songs here or click to choose<small>mp3, wav, flac, m4a, ogg … up to 500 
    <div class="row2"><label>start (ms)<input id="cstart" type="number" min="0" step="10"></label><button class="now" id="cstartnow" title="Use the playhead" aria-label="Use the playhead as start">⌖</button>
     <label>end (ms)<input id="cend" type="number" min="0" step="10"></label><button class="now" id="cendnow" title="Use the playhead" aria-label="Use the playhead as end">⌖</button></div>
    <div class="row2"><label>BPM<input id="cbpm" type="number" min="20" max="400" step="0.1"></label>
-    <label>beats<input id="cbeats" type="number" min="1" max="10000" step="1"></label>
+    <label>beats<input id="cbeats" type="number" min="0" max="10000" step="1"></label>
     <label title="Beats of click before the music when you press play (0: none)">count-in<input id="ccount" type="number" min="0" max="16" step="1"></label></div>
   </div></div>
 </div>
@@ -517,7 +517,7 @@ function updateClickUi(){
   clickEnd=click.start+(click.beats-1)*gapMs();
   dirty=true;$("#click").classList.toggle("on",click.on);$("#clickbtn").classList.toggle("on",click.on);$("#click").textContent=click.on?"On":"Off";$("#clickset").hidden=!click.on;
   $("#cmode").value=click.mode;
-  $("#cstart").value=Math.round(click.start);$("#cend").value=Math.round(clickEnd);
+  $("#cstart").value=Math.round(click.start);$("#cend").value=click.beats>0?Math.round(clickEnd):"";
   $("#cbpm").value=+click.bpm.toFixed(2);$("#cbeats").value=click.beats;$("#ccount").value=click.countin;
   // the one that is worked out can't be typed into
   $("#cstart").disabled=$("#cstartnow").disabled=click.mode==="end";
@@ -533,9 +533,9 @@ function readClick(){
   const m=$("#cmode").value,s=+$("#cstart").value,e=+$("#cend").value,b=+$("#cbpm").value,n=Math.round(+$("#cbeats").value),cn=Math.round(+$("#ccount").value);
   let c=null;
   if(!(cn>=0&&cn<=16))cn=click.countin;
-  if(n>=1&&n<=10000){
+  if(n>=0&&n<=10000){ // 0 beats: no click in the song, only the count-in (start + BPM, mode "start")
     if(m==="start"&&s>=0&&b>=20&&b<=400)c={start:s,bpm:b,beats:n};
-    else if(m==="end"&&b>=20&&b<=400&&e-(n-1)*60000/b>=0)c={start:e-(n-1)*60000/b,bpm:b,beats:n};
+    else if(m==="end"&&n>=1&&b>=20&&b<=400&&e-(n-1)*60000/b>=0)c={start:e-(n-1)*60000/b,bpm:b,beats:n};
     else if(m==="span"&&n>=2&&s>=0&&e>s&&(n-1)*60000/(e-s)>=20&&(n-1)*60000/(e-s)<=400)c={start:s,bpm:(n-1)*60000/(e-s),beats:n};
   }
   if(c){click={...c,start:Math.round(c.start),bpm:+c.bpm.toFixed(4),mode:m,on:click.on,countin:cn};saveClick()}
@@ -552,7 +552,7 @@ audio.onanchor=tc=>{ // the sound was repositioned: forget the clicks scheduled 
 audio.preroll=q=>{
   if(!click.on||!click.countin)return null;
   const gap=60/click.bpm,s0=click.start/1000,m=Math.ceil((q-s0)/gap-1e-9);
-  return m>click.beats?null:s0+(m-click.countin)*gap; // not once the grid has ended
+  return click.beats>0&&m>click.beats?null:s0+(m-click.countin)*gap; // not once the grid has ended (with 0 beats the grid is only a tempo and goes on)
 };
 function tick(){
   if(!click.on||audio.paused)return;

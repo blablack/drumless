@@ -234,7 +234,7 @@ def set_click(track_id: str, body: dict) -> dict:
     mode = body.get("mode", "start")
     if mode not in ("start", "end", "span"):
         raise HTTPException(422, "mode must be start, end or span")
-    if not (0 <= start < 86400000 and 20 <= bpm <= 400 and 1 <= beats <= 10000 and 0 <= countin <= 16):
+    if not (0 <= start < 86400000 and 20 <= bpm <= 400 and 0 <= beats <= 10000 and 0 <= countin <= 16):
         raise HTTPException(422, "start, bpm, beats or countin out of range")
     worker.update_meta(
         track_id, click={"start": round(start), "bpm": round(bpm, 4), "beats": beats, "mode": mode, "on": on, "countin": countin}
