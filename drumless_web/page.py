@@ -50,7 +50,7 @@ body.song h1,body.song .sub,body.song #drop,body.song #list,body.song #logbar{di
 #wave{height:136px;margin-top:6px;cursor:pointer}
 #ovw{height:34px;margin-top:6px;cursor:pointer}
 #ovw[hidden]{display:none}
-#play{flex:none;width:68px;height:68px;aspect-ratio:1;border-radius:50%;background:var(--accent);color:#fff;font-size:1.5rem}
+#play{flex:none;width:68px;height:68px;aspect-ratio:1;border-radius:50%;background:var(--accent);color:#fff;font-size:1.5rem;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .skip{color:var(--text);border:1px solid var(--line)!important;border-radius:20px;padding:8px 14px}
 .loop{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px;font-size:.85rem;color:var(--mute);font-variant-numeric:tabular-nums}
 .loop[hidden]{display:none}
@@ -123,7 +123,7 @@ Drop songs here or click to choose<small>mp3, wav, flac, m4a, ogg … up to 500 
  <div id="bar"><div>
   <button class="round" id="back" aria-label="Back 10 seconds">−10</button>
   <button class="round" id="stop" aria-label="Stop" title="Stop and go back to the beginning">⏹</button>
-  <button id="play" aria-label="Play">▶</button>
+  <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg></button>
   <button class="round" id="fwd" aria-label="Forward 10 seconds">+10</button>
   <button class="round" id="speedbtn" aria-label="Speed">100%</button>
   <button class="round" id="clickbtn" aria-label="Click settings">♩</button>
@@ -587,7 +587,7 @@ function snapToLoop(){ // with the section on, playback starts inside it
 audio.onplay=audio.onpause=audio.onended=()=>{
   const p=!audio.paused;
   document.body.classList.toggle("playing",p);
-  $("#play").textContent=p?"❚❚":"▶";$("#play").setAttribute("aria-label",p?"Pause":"Play");
+  $("#play").innerHTML=p?'<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>';$("#play").setAttribute("aria-label",p?"Pause":"Play");
   keepAwake(p);
 };
 // Keep the screen on while playing: a phone that locks itself stops the sound. Only offered over HTTPS; the browser
