@@ -54,7 +54,7 @@ _meta_lock = threading.Lock()
 
 
 def update_meta(track_id: str, **fields) -> dict | None:
-    """Read-modify-write meta.json under a lock, for edits made outside the worker (rename, loop, click)."""
+    """Read-modify-write meta.json under a lock, for edits made outside the worker (rename, loop, speed, click)."""
     with _meta_lock:
         meta = read_meta(track_id)
         if not meta:

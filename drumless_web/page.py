@@ -164,7 +164,7 @@ const hue=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return h};
 const MIN_LOOP=0.5,MIN_VIEW=1,PPS=200; // PPS: peaks per second, as the server makes them
 let tracks=[],cur=null,stem="no_drums",rate=1,dragging=false,repeat=false,loop={a:null,b:null,on:false},loops=[],sel=null; // loop: the selected section (a, b, and whether it is looping); loops: all the saved ones
 let peaks=null,peakCache={},view={s:0,l:null},dirty=true,holdFollow=0; // view.l null: the whole song
-try{rate=+localStorage.getItem("rate")||1;repeat=localStorage.getItem("repeat")==="1"}catch(e){}
+try{repeat=localStorage.getItem("repeat")==="1"}catch(e){}
 // Playback. The song is decoded into memory and played through WebAudio, so the loop is gapless and the click runs on
 // the same clock as the music. At 100% the buffer plays as it is; slower, it goes through Signalsmith Stretch (the pitch is kept).
 // The engine keeps the song position `aPos` at context time `aOut`, advancing at `rate` and wrapping in the loop region; the
@@ -322,7 +322,11 @@ function setRate(r){
   rate=r;audio.rateChanged();
   $("#speedbtn").textContent=Math.round(r*100)+"%";$("#speedbtn").classList.toggle("on",Math.round(r*100)!==100);
   document.querySelectorAll("#rates button").forEach(b=>b.classList.toggle("on",+b.dataset.rate===Math.round(r*100)));
-  try{localStorage.setItem("rate",r)}catch(e){}
+}
+function saveRate(){
+  if(!cur)return;
+  const t=tracks.find(t=>t.id===cur);if(t)t.rate=rate;
+  fetch("/api/tracks/"+cur+"/rate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rate})}).catch(()=>{});
 }
 async function showStem(keepPos){
   const id=cur,sm=stem;
@@ -338,7 +342,7 @@ function select(id){
   cur=id;stem="no_drums";view={s:0,l:null};loadClick();
   for(const k in peakCache)if(!k.startsWith(id+"/"))delete peakCache[k];$("#player").hidden=false;
   $("#plinks").innerHTML=Object.entries(STEMS).map(([k,l])=>`<a href="/files/${id}/${k}?dl=1">${l}</a>`).join("");
-  closeSheets();audio.unload();showStem(false);syncPlayer();
+  closeSheets();audio.unload();setRate((tracks.find(t=>t.id===id)||{}).rate||1);showStem(false);syncPlayer();
   $("#player").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function syncPlayer(){
@@ -684,7 +688,7 @@ $("#pren").onclick=async()=>{
   refresh.sig=null;refresh();
 };
 $("#stems").onclick=e=>{const k=e.target.dataset.stem;if(k&&k!==stem){stem=k;showStem(true)}};
-$("#rates").onclick=e=>{const r=e.target.dataset.rate;if(r){setRate(r/100);closeSheets()}};
+$("#rates").onclick=e=>{const r=e.target.dataset.rate;if(r){setRate(r/100);saveRate();closeSheets()}};
 $("#play").onclick=()=>audio.paused?audio.play():audio.pause();
 $("#stop").onclick=()=>{audio.pause();audio.currentTime=0};
 $("#back").onclick=()=>{audio.currentTime=Math.max(0,audio.currentTime-10)};

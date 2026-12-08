@@ -215,6 +215,22 @@ def set_loops(track_id: str, body: dict) -> dict:
     return {"ok": True}
 
 
+@app.post("/api/tracks/{track_id}/rate")
+def set_rate(track_id: str, body: dict) -> dict:
+    """Remember the playback speed of a track (1 = original)."""
+    meta = known(track_id)
+    if meta["status"] in ("separating", "mixing"):
+        raise HTTPException(409, "still processing")
+    try:
+        rate = float(body["rate"])
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(422, "need a numeric rate")
+    if not 0.5 <= rate <= 1:
+        raise HTTPException(422, "rate must be between 0.5 and 1")
+    worker.update_meta(track_id, rate=rate)
+    return {"ok": True}
+
+
 @app.post("/api/tracks/{track_id}/click")
 def set_click(track_id: str, body: dict) -> dict:
     """Remember the click for a track: first beat (ms), tempo (BPM), number of beats, whether it is switched on, and
