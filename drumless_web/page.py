@@ -118,7 +118,7 @@ Drop songs here or click to choose<small>mp3, wav, flac, m4a, ogg … up to 500 
  <div class="wavehead"><span id="time">0:00 / 0:00</span><span class="zoom"><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><button id="zfit" title="Show the whole song">Fit</button><button id="zloop" title="Zoom to the loop section">Loop</button></span></div>
  <canvas id="wave"></canvas><canvas id="ovw" hidden></canvas>
  <div class="loop"><span id="loopchips"></span><button class="skip" id="repeat">⟳ Repeat</button></div>
- <div class="loop" id="loopinfo" hidden><span id="looptxt"></span><button id="lren">Rename</button><button id="ldel">Delete</button></div>
+ <div class="loop" id="loopinfo" hidden><span id="looptxt"></span><button id="lren">Rename</button><button id="ldel">Delete</button><button id="lexp" title="Download this section of what you are listening to">Export</button></div>
 
  <div id="bar"><div>
   <button class="round" id="back" aria-label="Back 10 seconds">−10</button>
@@ -771,6 +771,12 @@ $("#ldel").onclick=()=>{
   const it=selLoop();if(!it||!confirm('Delete "'+it.name+'"?'))return;
   loops=loops.filter(x=>x!==it);sel=null;loop={a:null,b:null,on:false};
   updateLoopUi();dirty=true;saveLoop();audio.applyLoop();
+};
+$("#lexp").onclick=()=>{ // the selected section of the stem that is showing
+  const it=selLoop();if(!it||!cur)return;
+  const l=document.createElement("a");l.download="";
+  l.href=`/files/${cur}/${stem}/section?`+new URLSearchParams({a:loop.a,b:loop.b,name:it.name});
+  l.click();
 };
 $("#repeat").onclick=()=>{
   repeat=!repeat;updateLoopUi();audio.applyLoop();

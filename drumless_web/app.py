@@ -4,12 +4,15 @@ from __future__ import annotations
 import json
 import logging
 import re
+import subprocess
+import tempfile
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
+from starlette.background import BackgroundTask
 
 from . import worker
 from .page import PAGE
@@ -18,6 +21,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 MAX_BYTES = 500 * 1024 * 1024
 ID = re.compile(r"^[0-9a-f]{12}$")
+LABELS = {"original": "", "no_drums": " (no drums)", "drums": " (drums)"}
 w = worker.Worker()
 
 
@@ -147,9 +151,31 @@ def download(track_id: str, kind: str, dl: bool = False) -> FileResponse:
     path = worker.file_for(track_id, kind)
     if not path:
         raise HTTPException(404)
-    label = {"original": "", "no_drums": " (no drums)", "drums": " (drums)"}[kind]
     # No filename means inline playback; with one the browser saves it.
-    return FileResponse(path, filename=f"{meta['name']}{label}{path.suffix}" if dl else None)
+    return FileResponse(path, filename=f"{meta['name']}{LABELS[kind]}{path.suffix}" if dl else None)
+
+
+@app.get("/files/{track_id}/{kind}/section")
+def export_section(track_id: str, kind: str, a: float, b: float, name: str = "Loop") -> FileResponse:
+    """Download seconds a..b of one output (a practice loop) as FLAC, at its original speed."""
+    meta = known(track_id)
+    path = worker.file_for(track_id, kind)
+    if not path:
+        raise HTTPException(404)
+    if not 0 <= a < b < 86400:
+        raise HTTPException(422, "need 0 <= a < b")
+    with tempfile.NamedTemporaryFile(suffix=".flac", delete=False) as tmp:
+        out = Path(tmp.name)
+    try:
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", str(path), "-t", f"{b - a:.3f}",
+                        "-vn", "-c:a", "flac", str(out)], capture_output=True, check=True)
+    except Exception:
+        out.unlink(missing_ok=True)
+        logging.getLogger("drumless").exception("export failed for %s/%s", track_id, kind)
+        raise HTTPException(500, "could not export the section")
+    section = re.sub(r"[/\\\x00-\x1f]", "-", name).strip()[:60] or "Loop"
+    return FileResponse(out, filename=f"{meta['name']}{LABELS[kind]} - {section}.flac",
+                        background=BackgroundTask(out.unlink, missing_ok=True))
 
 
 @app.get("/api/tracks/{track_id}/peaks/{kind}")

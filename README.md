@@ -4,7 +4,7 @@ Upload a song, get it back without the drums, then practise along with it.
 
 [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) (BS-RoFormer SW, 6 stems, CPU only) splits the song, and ffmpeg sums every
 non-drum stem into a drumless track. The page plays the drumless track, the drums only, or the original, at 50–100 % speed
-(pitch kept, remembered per song), with a whole-track repeat and a draggable loop section on a zoomable waveform. Several named loops can be saved per song (the selected one is looped, drawn on the waveform with the others). A manual click (start, end, BPM and number of beats: you set three, the fourth follows) can cover a drums-only intro, with an optional count-in (beats of click before the music when you press play).
+(pitch kept, remembered per song), with a whole-track repeat and a draggable loop section on a zoomable waveform. Several named loops can be saved per song (the selected one is looped, drawn on the waveform with the others) and exported: the section of the stem you are listening to, as a FLAC at full speed. A manual click (start, end, BPM and number of beats: you set three, the fourth follows) can cover a drums-only intro, with an optional count-in (beats of click before the music when you press play).
 
 ## Run it
 
@@ -24,7 +24,7 @@ Needs `ffmpeg` on the PATH. The first track downloads the model into `$DRUMLESS_
 
 - `drumless_web/vendor/`: the bundled Signalsmith Stretch build (MIT, see its README). The page plays through WebAudio: the stem is decoded
   in the browser, played natively at 100% and through the stretcher below that, so the loop is gapless and the click shares the music's clock.
-- `drumless_web/app.py`: the FastAPI app, with two addresses for one page: `/` is the song list and `/song/<id>` the player (so the browser's Back button goes from a song to the list) (upload, list, download, rename, cancel, delete, loops, speed, click, peaks), plus a web app manifest and icon (`drumless_web/static/`) so a phone can install the page as an app.
+- `drumless_web/app.py`: the FastAPI app, with two addresses for one page: `/` is the song list and `/song/<id>` the player (so the browser's Back button goes from a song to the list) (upload, list, download, section export, rename, cancel, delete, loops, speed, click, peaks), plus a web app manifest and icon (`drumless_web/static/`) so a phone can install the page as an app.
 - `drumless_web/worker.py`: storage and the single separation worker. There is no database: each `tracks/<id>/` directory is the
   whole state (`meta.json`, the original, `no_drums.flac`, `drums.flac`, cached `peaks_*.bin`), so a restart just queues unfinished tracks again.
 - `drumless_web/page.py`: the whole UI, one inline HTML page.
